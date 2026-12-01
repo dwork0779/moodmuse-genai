@@ -1,5 +1,6 @@
 import base64
 import os
+import re
 import time
 from io import BytesIO
 from pathlib import Path
@@ -20,20 +21,17 @@ BANNER_PATH = BASE_DIR / "assets" / "moodmuse_bg.jpeg"
 DEFAULT_MODEL = "gemini-2.5-flash"
 MODEL_NAME = os.getenv("GEMINI_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
 
-# Tried in order after MODEL_NAME. All are text models with a free tier.
 PREFERRED_FALLBACKS = [
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
     "gemini-2.0-flash",
 ]
 
-# Models matching these words are NOT text generators (or have no free tier).
 EXCLUDED_KEYWORDS = (
     "image", "imagen", "veo", "tts", "audio", "live", "embedding",
     "aqa", "robotics", "computer-use", "native-audio", "learnlm",
 )
 
-# On these errors we move on to the next model instead of failing.
 SKIP_TO_NEXT_MODEL = {404, 429, 500, 502, 503, 504}
 RETRYABLE_STATUS_CODES = {500, 502, 503, 504}
 
@@ -43,8 +41,6 @@ st.set_page_config(
     layout="wide",
 )
 
-# Each emotion has its own accent colour. The whole page picks it up
-# (buttons, borders, glow), so the app "feels" like the selected mood.
 EMOTIONS = {
     "Happy": {
         "emoji": "😊",
@@ -81,12 +77,23 @@ EMOTIONS = {
         "accent": "#c084fc",
         "image": BASE_DIR / "assets" / "emotions" / "fearful.jpeg",
     },
+    "Mixed": {
+        "emoji": "🌈",
+        "description": "Bittersweet and layered, with several feelings blending together",
+        "music_file": "mixed.mp3",
+        "accent": "#f472b6",
+        "image": BASE_DIR / "assets" / "emotions" / "mixed.jpg",
+    },
 }
 
+LANGUAGES = {
+    "English": {"code": "en", "script": "English"},
+    "हिन्दी (Hindi)": {"code": "hi", "script": "Hindi in Devanagari script"},
+    "ಕನ್ನಡ (Kannada)": {"code": "kn", "script": "Kannada in Kannada script"},
+    "తెలుగు (Telugu)": {"code": "te", "script": "Telugu in Telugu script"},
+}
 
-# ---------------------------------------------------------------------------
 # API CONFIGURATION
-# ---------------------------------------------------------------------------
 
 def get_ai_client():
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -111,7 +118,7 @@ def discover_text_models(client):
         short = name.rsplit("/", 1)[-1]
         if is_text_model(short):
             found.append(short)
-    # Prefer flash / lite models (cheaper, free-tier friendly)
+    # Prefer flash / lite models
     return sorted(
         set(found),
         key=lambda n: ("flash" not in n.lower(), n.lower()),
@@ -138,12 +145,11 @@ def candidate_models(client):
             yield name
 
 
-# ---------------------------------------------------------------------------
 # PROMPT BUILDING
-# ---------------------------------------------------------------------------
 
-def build_prompt(emotion, content_type, topic, length):
+def build_prompt(emotion, content_type, topic, length, language):
     emotion_description = EMOTIONS[emotion]["description"]
+    script = LANGUAGES[language]["script"]
 
     if content_type == "Story":
         task = f"""
@@ -159,7 +165,7 @@ def build_prompt(emotion, content_type, topic, length):
         """
     else:
         task = """
-        Write original song lyrics.
+        Write original song lyrics in the requested language.
         Include:
         1. Song title
         2. Verse 1
@@ -181,8 +187,11 @@ def build_prompt(emotion, content_type, topic, length):
     Content type: {content_type}
     Topic: {topic if topic.strip() else "Choose a creative topic"}
     Length: {length} words approximately.
+    Language: {script}
 
     Instructions:
+    - Write the entire output in {script}. Do not mix in other languages.
+    - For a mixed emotion, blend the feelings naturally instead of switching abruptly.
     - Create fresh content for every request.
     - Do not use predefined stories or messages.
     - Match the selected emotion throughout the content.
@@ -196,10 +205,7 @@ def build_prompt(emotion, content_type, topic, length):
     Return only the generated content.
     """
 
-
-# ---------------------------------------------------------------------------
 # GENERATION
-# ---------------------------------------------------------------------------
 
 class EmptyResponseError(RuntimeError):
     pass
@@ -224,8 +230,8 @@ def call_model(client, model, prompt):
             raise
 
 
-def generate_content(client, emotion, content_type, topic, length):
-    prompt = build_prompt(emotion, content_type, topic, length)
+def generate_content(client, emotion, content_type, topic, length, language):
+    prompt = build_prompt(emotion, content_type, topic, length, language)
 
     tried = []
     last_error = None
@@ -275,8 +281,14 @@ def load_banner_base64(path_str):
         return base64.b64encode(f.read()).decode()
 
 
-def generate_narration(text):
-    tts = gTTS(text=text, lang="en", slow=False)
+def clean_for_speech(text):
+    """Remove markdown symbols so they are not read aloud."""
+    text = re.sub(r"[*_#>`~]+", "", text)
+    return text.strip()
+
+
+def generate_narration(text, lang_code="en"):
+    tts = gTTS(text=clean_for_speech(text), lang=lang_code, slow=False)
     audio_buffer = BytesIO()
     tts.write_to_fp(audio_buffer)
     audio_buffer.seek(0)
@@ -316,12 +328,8 @@ def show_music_player(emotion):
             "Upload an MP3 or WAV file above to listen to music."
         )
 
-
-# ---------------------------------------------------------------------------
 # STYLING
-# ---------------------------------------------------------------------------
 
-# State is read first so the accent colour can be applied to the whole page.
 if "selected_emotion" not in st.session_state:
     st.session_state.selected_emotion = "Happy"
 
@@ -344,7 +352,7 @@ st.markdown(
 st.markdown(
     """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;700&family=Noto+Sans+Kannada:wght@400;700&family=Noto+Sans+Telugu:wght@400;700&display=swap');
 
 :root {
     --bg-1: #100d24;
@@ -357,7 +365,7 @@ st.markdown(
 }
 
 html, body, .stApp, [class*="css"] {
-    font-family: 'DM Sans', system-ui, sans-serif;
+    font-family: 'DM Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Noto Sans Telugu', system-ui, sans-serif;
 }
 
 /* ---------- Page ---------- */
@@ -503,6 +511,23 @@ button[data-testid="stBaseButton-primary"] * {
 .stTextInput input::placeholder { color: #9d8fc4 !important; }
 .stTextInput input:focus { border-color: var(--accent) !important; }
 
+/* Select box (language) */
+div[data-baseweb="select"] > div {
+    background-color: var(--surface-2) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px;
+    color: var(--text) !important;
+}
+div[data-baseweb="select"] * { color: var(--text) !important; }
+div[data-baseweb="popover"] ul,
+div[data-baseweb="popover"] li {
+    background-color: var(--surface) !important;
+    color: var(--text) !important;
+}
+div[data-baseweb="popover"] li:hover {
+    background-color: var(--surface-2) !important;
+}
+
 /* Radio group */
 div[role="radiogroup"] {
     background: var(--surface);
@@ -573,10 +598,7 @@ audio { width: 100%; border-radius: 12px; }
     unsafe_allow_html=True,
 )
 
-
-# ---------------------------------------------------------------------------
 # HERO BANNER
-# ---------------------------------------------------------------------------
 
 if BANNER_PATH.is_file():
     banner_css = (
@@ -596,15 +618,12 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-
-# ---------------------------------------------------------------------------
 # EMOTION SELECTION CARDS
-# ---------------------------------------------------------------------------
 
 st.markdown("### ✨ How are you feeling today?")
 st.caption("Pick a mood. The whole page will follow it.")
 
-columns = st.columns(5, gap="medium")
+columns = st.columns(len(EMOTIONS), gap="medium")
 
 for col, (name, info) in zip(columns, EMOTIONS.items()):
     with col:
@@ -643,10 +662,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-
-# ---------------------------------------------------------------------------
 # OPTIONS
-# ---------------------------------------------------------------------------
 
 left, right = st.columns([1, 1], gap="large")
 
@@ -662,6 +678,12 @@ with right:
         "Topic (optional)",
         placeholder="e.g. friendship, exams, adventure, nature",
     )
+
+language = st.selectbox(
+    "Language",
+    options=list(LANGUAGES.keys()),
+    index=0,
+)
 
 if content_type == "Story":
     length = st.slider(
@@ -688,11 +710,13 @@ if st.button("✨ Generate with AI", type="primary"):
                 content_type=content_type,
                 topic=topic,
                 length=length,
+                language=language,
             )
 
         st.session_state["result"] = result
         st.session_state["result_emotion"] = emotion
         st.session_state["result_type"] = content_type
+        st.session_state["result_language"] = language
         st.session_state["generation_error"] = None
         st.session_state["narration_audio"] = None
 
@@ -708,15 +732,13 @@ if st.session_state.get("generation_error"):
     with st.expander("Technical details"):
         st.code(st.session_state["generation_error"])
 
-
-# ---------------------------------------------------------------------------
 # RESULT
-# ---------------------------------------------------------------------------
 
 if st.session_state.get("result"):
     result = st.session_state["result"]
     result_emotion = st.session_state["result_emotion"]
     result_type = st.session_state["result_type"]
+    result_language = st.session_state.get("result_language", "English")
 
     st.divider()
 
@@ -724,6 +746,7 @@ if st.session_state.get("result"):
         st.subheader(
             f"{EMOTIONS[result_emotion]['emoji']} Your {result_emotion.lower()} {result_type.lower()}"
         )
+        st.caption(f"Language: {result_language}")
         st.markdown(result)
 
     if result_type == "Music":
@@ -733,7 +756,8 @@ if st.session_state.get("result"):
         if st.button("🔊 Generate narration"):
             try:
                 with st.spinner("Generating audio narration..."):
-                    audio_data = generate_narration(result)
+                    lang_code = LANGUAGES[result_language]["code"]
+                    audio_data = generate_narration(result, lang_code)
                 st.session_state["narration_audio"] = audio_data
             except Exception as error:
                 st.error(f"Narration failed: {error}")
