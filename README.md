@@ -2,75 +2,66 @@
 
 ### Turn your emotions into stories, words and music.
 
-*A mood-driven Generative AI app built with Streamlit and Google Gemini.*
+*An emotion-driven Generative AI application built with Python, Streamlit and Google Gemini.*
 
 ## ✨ What is MoodMuse?
 
-MoodMuse is a creative web app that listens to how you feel and writes for you. Pick a mood, choose what you want to create, and the AI generates an original **story**, a heartfelt **message**, or **song lyrics** in your own language. You can then listen to it as spoken narration or pair it with music that matches the mood.
+MoodMuse is an AI-powered creative application that transforms users' selected emotions into personalized stories, meaningful text messages and song lyrics. Users can choose an emotion, select a content type, enter an optional topic and generate creative content in their preferred language.
 
-The whole page changes colour to follow your emotion, so the app feels as if it is feeling along with you.
+The application also provides text-to-speech narration, allowing users to listen to generated stories, messages and song lyrics. A mood-based music player lets users enjoy matching background music or upload their own audio tracks.
+
+MoodMuse combines Generative AI, multilingual content generation and audio narration in an interactive interface.
 
 ## 🌟 Features
 
 | Feature | Description |
 |---|---|
-| 🎭 **6 emotion cards** | Happy, Sad, Angry, Relaxed, Fearful and Mixed. Each has its own image, accent colour and writing tone |
-| 🌈 **Mixed mood** | For bittersweet, layered feelings that blend together |
-| 📖 **Story generator** | Original stories with a beginning, middle and end (100 to 500 words) |
-| 💌 **Text generator** | Short, meaningful messages (30 to 200 words) |
-| 🎵 **Song lyrics** | Title, verses, chorus, musical style, instruments and tempo |
-| 🌐 **4 languages** | English, हिन्दी (Hindi), ಕನ್ನಡ (Kannada) and తెలుగు (Telugu) |
-| 🔊 **Voice narration** | Text-to-speech in the selected language using gTTS, with MP3 download |
-| 🎧 **Music player** | A default track per emotion, or upload your own MP3/WAV |
-| ⬇️ **Downloads** | Save the generated content as a `.txt` file |
-| 🔁 **Smart model fallback** | If one Gemini model is busy or unavailable, the app tries the next one automatically |
-| 🎨 **Dynamic theme** | A dark, polished interface whose accent colour follows your mood |
-
----
+| 🎭 **6 emotion cards** | Happy, Sad, Angry, Relaxed, Fearful and Mixed |
+| 🌈 **Mixed mood** | Generates content for blended and complex emotions |
+| 📖 **Story generator** | Creates original stories based on the selected emotion and topic |
+| 💌 **Text generator** | Generates personalized messages and meaningful text |
+| 🎵 **Music lyrics generator** | Creates song lyrics with titles, verses, choruses and musical descriptions |
+| 🌐 **Multilingual support** | Supports languages available through the installed gTTS language library |
+| 🔊 **Voice narration** | Converts generated stories, text and song lyrics into spoken audio using gTTS |
+| 🎧 **Music player** | Plays mood-based music tracks or user-uploaded MP3/WAV files |
+| ⬇️ **Downloads** | Download generated content and audio narration |
+| 🔄 **Gemini model fallback** | Attempts alternative Gemini models when the preferred model is unavailable |
+| 🎨 **Dynamic theme** | Emotion-based interface colours and visual styling |
 
 ## 🧠 How it works
 
-```
-Pick a mood  ➜  Choose Story / Text / Music  ➜  Select language  ➜  Generate
-                                                                      │
-        ┌─────────────────────────────────────────────────────────────┘
-        ▼
-  Prompt built from emotion + topic + length + language
-        ▼
-  Gemini generates the content (with retry and model fallback)
-        ▼
-  Read it  •  Listen to narration  •  Play mood music  •  Download
-```
+1. **Emotion selection:** The user selects one of six emotions.
+2. **Content selection:** The user chooses Story, Text or Music.
+3. **Language selection:** The user selects the language for content generation.
+4. **Prompt generation:** The application builds a prompt using the selected emotion, content type, topic and other inputs.
+5. **AI content generation:** Google Gemini generates the requested content.
+6. **Audio generation:** gTTS converts the generated text into spoken narration.
+7. **Music playback:** Users can listen to mood-based music or upload their own tracks.
+8. **Download:** Generated content and narration can be downloaded.
 
-1. **Emotion selection**: your chosen mood sets the writing style, the page accent and the default music.
-2. **Prompt building**: the app combines emotion, content type, topic, length and language into one clear instruction for the AI.
-3. **Resilient generation**: it tries your configured model first, then known fallbacks, then any other text model the API offers. Temporary server errors are retried automatically.
-4. **Media**: narration is generated with gTTS in the matching language, and music comes from the `music/` folder or your upload.
+## 🛠️ Tech Stack
 
----
+- **Python** – Core programming language
+- **Streamlit** – Interactive web application framework
+- **Google Gemini API** – AI-powered content generation
+- **google-genai** – Gemini API integration
+- **gTTS** – Text-to-speech conversion
+- **Pillow** – Image processing
+- **python-dotenv** – Environment variable management
 
-## 🛠️ Tech stack
+## 📁 Project Structure
 
-- **Python** as the core language
-- **Streamlit** for the web interface
-- **Google Gemini** (`google-genai`) for content generation
-- **gTTS** for multilingual text-to-speech
-- **Pillow** for image handling and cropping
-- **python-dotenv** for loading the API key securely
-
----
-
-## 📁 Project structure
-
-```
-moodmuse/
-├── app.py                  # Main Streamlit application
-├── requirements.txt        # Python dependencies
-├── .env                    # Your API key (not uploaded to GitHub)
+```text
+moodmuse-genai/
+│
+├── moodmuse.py
+├── requirements.txt
+├── .env
 ├── .gitignore
 ├── README.md
+│
 ├── assets/
-│   ├── moodmuse_bg.jpeg    # Hero banner background
+│   ├── moodmuse_bg.jpeg
 │   └── emotions/
 │       ├── happy.jpeg
 │       ├── sad.jpeg
@@ -78,6 +69,7 @@ moodmuse/
 │       ├── relaxed.jpeg
 │       ├── fearful.jpeg
 │       └── mixed.jpeg
+│
 └── music/
     ├── happy.mp3
     ├── sad.mp3
@@ -87,29 +79,27 @@ moodmuse/
     └── mixed.mp3
 ```
 
-> Missing images fall back to an emoji tile, and missing music files simply prompt you to upload your own track. The app runs either way.
+*Note: Adjust the project structure above if your actual repository contains different folders or filenames.*
 
----
-
-## 🚀 Getting started
+## 🚀 Getting Started
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/moodmuse.git
-cd moodmuse
+git clone https://github.com/dwork0779/moodmuse-genai.git
+cd moodmuse-genai
 ```
 
-### 2. Create a virtual environment (recommended)
+### 2. Create a virtual environment
 
 ```bash
 python -m venv venv
+```
 
-# Windows
+Activate it on Windows:
+
+```bash
 venv\Scripts\activate
-
-# macOS / Linux
-source venv/bin/activate
 ```
 
 ### 3. Install dependencies
@@ -118,67 +108,70 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 4. Add your Gemini API key
+### 4. Configure the Gemini API key
 
-Get a free key from [Google AI Studio](https://aistudio.google.com/apikey), then create a file named `.env` in the project folder:
+Obtain an API key from [Google AI Studio](https://aistudio.google.com/apikey).
+
+Create a `.env` file in the project directory:
 
 ```env
 GEMINI_API_KEY=your_api_key_here
 GEMINI_MODEL=gemini-2.5-flash
 ```
 
-`GEMINI_MODEL` is optional. If you leave it out, `gemini-2.5-flash` is used.
+The preferred Gemini model can be configured using `GEMINI_MODEL`.
 
-### 5. Run the app
+### 5. Run the application
 
 ```bash
-streamlit run app.py
+streamlit run moodmuse.py
 ```
 
-Open the link shown in the terminal, usually `http://localhost:8501`.
+Open the local URL displayed in the terminal, usually:
 
----
+```text
+http://localhost:8501
+```
 
-## 🎮 How to use
+## 🎮 How to Use
 
-1. Click an **emotion card** that matches your mood.
-2. Choose **Story**, **Text** or **Music**.
-3. Optionally type a **topic**, such as friendship, exams or nature.
-4. Select your **language**.
-5. Adjust the **length** with the slider (for stories and text).
-6. Click **✨ Generate with AI**.
-7. Read your result, click **🔊 Generate narration** to hear it, or download it.
-
----
+1. Select an emotion from the available emotion cards.
+2. Choose Story, Text or Music.
+3. Enter an optional topic.
+4. Select your preferred language.
+5. Adjust the content length where applicable.
+6. Click **Generate with AI**.
+7. View your generated content.
+8. Generate spoken narration and listen to the audio.
+9. Play mood-based music or upload your own audio.
+10. Download the generated content or narration.
 
 ## ⚙️ Configuration
 
 | Variable | Required | Description |
 |---|---|---|
-| `GEMINI_API_KEY` | ✅ Yes | Your Google Gemini API key |
-| `GEMINI_MODEL` | ❌ No | Preferred model. Defaults to `gemini-2.5-flash` |
-
----
+| `GEMINI_API_KEY` | Yes | Google Gemini API key |
+| `GEMINI_MODEL` | No | Preferred Gemini model; defaults to the configured application fallback |
 
 ## 📝 Notes
 
-- Word counts are approximate, especially in Hindi, Kannada and Telugu.
-- Narration quality depends on gTTS, which needs an internet connection.
-- Never commit your `.env` file. If a key is ever exposed, regenerate it in Google AI Studio.
-- The AI generates fresh content every time, so results differ on each click.
+- The application requires an internet connection for Gemini API requests and gTTS narration.
+- Available narration languages depend on the installed gTTS library version.
+- Text-to-speech produces spoken narration, not sung vocals.
+- Generated content may vary between requests.
+- Keep your `.env` file private and never upload API keys to GitHub.
+- If an API key is accidentally exposed, regenerate it through Google AI Studio.
+
+## 🔮 Future Enhancements
+
+- Additional emotions and language options.
+- AI-generated cover images for stories.
+- History of previously generated content.
+- Custom narration voices and speaking speeds.
+- Sharing generated stories as image cards.
 
 ---
 
-## 🔮 Future ideas
-
-- More languages and emotions
-- AI-generated cover art for each story
-- Saving a history of generated content
-- Choice of narration voices and speed
-- Sharing stories as image cards
-
----
-
-Made with 💜 using Python, Streamlit and Gemini
+Made with 💜 using Python, Streamlit and Google Gemini.
 
 **MoodMuse | Generative AI**
